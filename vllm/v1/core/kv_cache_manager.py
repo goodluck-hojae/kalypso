@@ -27,6 +27,7 @@ from vllm.v1.kv_cache_interface import (
 )
 from vllm.v1.metrics.stats import PrefixCacheStats
 from vllm.v1.request import Request, RequestStatus
+from vllm.v1.core.kv_trace import kv_trace
 
 logger = init_logger(__name__)
 
@@ -279,6 +280,14 @@ class KVCacheManager:
                   the junction and defeat cross-request reuse.
 
         """
+        
+        # kv_trace(
+        #     "PREFIX_LOOKUP",
+        #     request_id=request.request_id,
+        #     hit_blocks=self.create_kv_cache_blocks(computed_blocks)
+        #                 .get_block_ids(allow_none=True),
+        #     hit_tokens=num_new_computed_tokens,
+        # )
         # We skip finding the prefix cache hit when prefix caching is
         # disabled or the request is marked as skipping kv cache read
         # (which happens when the request requires prompt logprobs
@@ -592,6 +601,11 @@ class KVCacheManager:
                 skip_zeroing_group_ids=skip_zeroing_group_ids,
             )
 
+        # kv_trace(
+        #     "ALLOC_ATTEMPT",
+        #     request_id=request.request_id,
+        #     need_blocks=num_blocks_to_allocate,
+        # )
         new_blocks = self.coordinator.allocate_new_blocks(
             request.request_id,
             num_tokens_need_slot,
@@ -599,6 +613,11 @@ class KVCacheManager:
             num_encoder_tokens,
         )
 
+        # kv_trace(
+        #     "ALLOC_SUCCESS",
+        #     request_id=request.request_id,
+        #     new_blocks=self.create_kv_cache_blocks(new_blocks).get_block_ids(),
+        # )
         # P/D: delay caching blocks if we have to recv from
         # remote. Update state for locally cached blocks.
         if delay_cache_blocks:
@@ -615,8 +634,63 @@ class KVCacheManager:
         )
         self.coordinator.cache_blocks(request, num_tokens_to_cache)
 
+        if request.pinned:
+            self.pin_request(request.request_id) 
+
         return self.create_kv_cache_blocks(new_blocks)
 
+
+    def pin_request(self, request_id):
+        blocks = self.coordinator.get_blocks(request_id)
+
+        for manager, group in zip(self.coordinator.single_type_managers, blocks):
+            # Mamba align mode frees transient state blocks mid-request; a pinned flag would leak them.
+            # The pinned request is never freed, so its boundary states stay allocated regardless.
+            if isinstance(manager.kv_cache_spec, MambaSpec):
+                continue
+            for blk in group:
+                if blk.is_null or blk.block_hash is None:
+                    continue
+                blk.pinned = True
+
+
+    def unpin_request(self, request_id):
+        blocks = self.coordinator.get_blocks(request_id)
+
+        for group in blocks:
+            for blk in group:
+                blk.pinned = False
+        self.coordinator.free(request_id)
+
+    def get_pinned_requests(self) -> list[dict[str, int | str]]:
+        request_ids = set[str]()
+        for manager in self.coordinator.single_type_managers:
+            request_ids.update(manager.req_to_blocks.keys())
+
+        pinned_requests: list[dict[str, int | str]] = []
+        for request_id in sorted(request_ids):
+            blocks = self.coordinator.get_blocks(request_id)
+            total_blocks = 0
+            pinned_blocks = 0
+
+            for group in blocks:
+                for blk in group:
+                    if blk.is_null:
+                        continue
+                    total_blocks += 1
+                    if blk.pinned:
+                        pinned_blocks += 1
+
+            if pinned_blocks > 0:
+                pinned_requests.append({
+                    "request_id": request_id,
+                    "pinned_blocks": pinned_blocks,
+                    "total_blocks": total_blocks,
+                })
+
+        return pinned_requests
+        
+        
     def free(self, request: Request) -> None:
         """Free the blocks allocated for the request.
         We free the blocks in reverse order so that the tail blocks are evicted
@@ -626,6 +700,11 @@ class KVCacheManager:
             request: The request to free the blocks.
 
         """
+        # kv_trace(
+        #     "FREE",
+        #     request_id=request.request_id,
+        #     blocks=self.get_block_ids(request.request_id),
+        # )
         self.coordinator.free(request.request_id)
 
     def remove_skipped_blocks(

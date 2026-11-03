@@ -172,5 +172,9 @@ async def init_app_state(
 
     await init_endpoint_plugins_state(engine_client, state, args)
 
+    from vllm.kalypso.api_router import init_kalypso_state
+
+    await init_kalypso_state(engine_client, state)
+
     state.enable_server_load_tracking = args.enable_server_load_tracking
     state.server_load_metrics = 0

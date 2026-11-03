@@ -59,6 +59,10 @@ def register_api_routers(
 
         elastic_ep_attach_router(app)
 
+        from vllm.kalypso.api_router import attach_router as kalypso_attach_router
+
+        kalypso_attach_router(app)
+
     if "generate" in supported_tasks or "render" in supported_tasks:
         from vllm.entrypoints.scale_out.factories import register_scale_out_api_routers
 
