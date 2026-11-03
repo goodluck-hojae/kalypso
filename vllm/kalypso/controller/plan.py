@@ -144,10 +144,6 @@ class SemanticPlan:
             #             min_fraction=fraction,
             #             max_fraction=fraction,
             #         )
-            elif num_stages == 2:
-                # STATIC 0.1, 0.9 (temporary)
-                for sid, fraction in zip(stage_ids, (0.1, 0.9)):
-                    kv.register_stage(sid, fraction, min_fraction=fraction, max_fraction=fraction)
             elif num_stages > 1:
                 total_capacity = kv.capacity()
                 equal_share = total_capacity / num_stages
