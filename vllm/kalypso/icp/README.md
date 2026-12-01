@@ -11,7 +11,7 @@ Download `wikipedia.tsv.gz` from https://drive.google.com/drive/folders/1N2UvdBG
 
 ## 2. Build the index
 
-    python colbert_test.py \
+    python colbert_build.py \
       --collection   /path/to/colbert_indexes/collections/wikipedia.tsv \
       --colbert-root /path/to/ColBERT \
       --index-root   /path/to/colbert_indexes

@@ -1,7 +1,7 @@
 """Build a ColBERT index from the BEIR FEVER corpus (or any CSV, one document per row).
 
 Example (FEVER):
-    python colbert_test.py --beir /path/to/beir/fever/corpus.jsonl \
+    python colbert_build.py --beir /path/to/beir/fever/corpus.jsonl \
         --colbert-root /path/to/ColBERT --index-root /path/to/colbert_indexes
 
 Writes <index-root>/collections/wikipedia.tsv, then the index to
