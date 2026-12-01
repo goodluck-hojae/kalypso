@@ -10,23 +10,6 @@ improve query completion time.
 
 Paper: [Kalypso: Relational LLM Serving](https://arxiv.org/abs/2607.23815)
 
-## How it works
-
-Kalypso adds a semantic query processor inside an LLM serving engine:
-
-- **Semantic operators.** Filter, map, join, classify and reduce, plus retrieval (ICP) and cascade (proxy model) variants.
-  A query is a plan of these operators sent to the server as one request (`/v1/semantic/query`).
-- **Pipelined execution.** The plan runs as stages connected by queues. Tuples flow to the next operator as soon
-  as they are ready, instead of waiting for each operator to finish over the whole input.
-- **KV-memory-aware admission.** A budget manager tracks how much KV-cache memory each stage's in-flight work needs.
-  It moves capacity between stages so the pipeline neither overflows the cache nor starves the last stage.
-- **KV-cache reuse across operators.** Shared prompt state (instructions, documents, intermediate context) is pinned
-  in the engine's prefix cache and reused by downstream operators instead of being recomputed.
-
-The engine-independent part (operators, planner, pipeline executor, budget manager) is the same on both backends.
-Each backend adds a thin interface layer: the HTTP endpoints, the engine executor, and KV-cache pinning in the
-engine's cache manager.
-
 ## LLM Engines
 
 Kalypso supports two LLM engines as git submodules:
