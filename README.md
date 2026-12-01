@@ -1,6 +1,6 @@
 
 <p align="left">
-  <img src="icon.png" alt="Kalypso logo" width="100">
+  <img src="icon.png" alt="Kalypso logo" width="150">
 </p>
 <h1>Kalypso: Relational LLM Serving</h1>
 
