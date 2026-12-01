@@ -31,10 +31,10 @@ engine's cache manager.
 
 This repository holds two Kalypso backends as git submodules:
 
-| Backend | Submodule | Repository | Built on | Kalypso code |
-|---|---|---|---|---|
-| **vLLM** (default) | [`vllm/`](./vllm) | [kalypso-vllm](https://github.com/goodluck-hojae/kalypso-vllm) | [vLLM](https://github.com/vllm-project/vllm) [`v0.32.0`](https://github.com/vllm-project/vllm/tree/v0.32.0) | [`vllm/vllm/kalypso`](https://github.com/goodluck-hojae/kalypso-vllm/tree/main/vllm/kalypso) |
-| **SGLang** | [`sglang/`](./sglang) | [kalypso-sglang](https://github.com/goodluck-hojae/kalypso-sglang) | [SGLang](https://github.com/sgl-project/sglang) (commit [`f25bb8a1e3`](https://github.com/sgl-project/sglang/tree/f25bb8a1e3)) | [`sglang/python/sglang/kalypso`](https://github.com/goodluck-hojae/kalypso-sglang/tree/main/python/sglang/kalypso) |
+| Backend | Submodule | Built on | Kalypso code |
+|---|---|---|---|
+| **vLLM** (default) | [`vllm/`](https://github.com/goodluck-hojae/kalypso-vllm) | [vLLM](https://github.com/vllm-project/vllm) [`v0.32.0`](https://github.com/vllm-project/vllm/tree/v0.32.0) | [`vllm/vllm/kalypso`](https://github.com/goodluck-hojae/kalypso-vllm/tree/main/vllm/kalypso) |
+| **SGLang** | [`sglang/`](https://github.com/goodluck-hojae/kalypso-sglang) | [SGLang](https://github.com/sgl-project/sglang) (commit [`f25bb8a1e3`](https://github.com/sgl-project/sglang/tree/f25bb8a1e3)) | [`sglang/python/sglang/kalypso`](https://github.com/goodluck-hojae/kalypso-sglang/tree/main/python/sglang/kalypso) |
 
 Use the vLLM backend unless you specifically need SGLang. The paper's results use it.
 
