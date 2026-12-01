@@ -30,8 +30,6 @@ cd kalypso
 
 If you already cloned without `--recursive`, run `git submodule update --init`.
 
-Each backend is installed and run on its own. 
-
 See the [vLLM backend README](https://github.com/goodluck-hojae/kalypso-vllm#readme)
 or the [SGLang backend README](https://github.com/goodluck-hojae/kalypso-sglang#readme) for installation, serving and benchmark instructions.
 
