@@ -12,6 +12,7 @@ from .prompt_utils import (
     get_prompt,
     get_system_prompt,
 )
+from kalypso import config
 from kalypso.context import (
     RETRY_TASK,
     ExecutionState,
@@ -61,8 +62,11 @@ class SemMap(BaseOp):
             prompt_str = KVMemoryManager.get_instance().apply_chat_template(data_prompt)
             prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
 
-        ratio = MapRatioEstimator.instance().get_ratio(self.position)
-        planned = int(ratio * prompt_token_len) if ratio else int(prompt_token_len)
+        if config.TOKBUD:
+            planned = config.TOKBUD
+        else:
+            ratio = MapRatioEstimator.instance().get_ratio(self.position)
+            planned = int(ratio * prompt_token_len) if ratio else int(prompt_token_len)
         return min(planned, SemMap.MAX_TOKEN_LIMIT)
 
     def _build_prompt(self, ctx):
@@ -116,7 +120,9 @@ class SemMap(BaseOp):
                         await executor.unpin(raw_request, previous_pin_req_id)
                     ctx.state.pin_req_id = None
                 ctx.state.retry_op_position = self.position
-                ctx.state.retry_max_tokens = SemMap.MAX_TOKEN_LIMIT
+                ctx.state.retry_max_tokens = (
+                    min(2 * max_tokens, SemMap.MAX_TOKEN_LIMIT) if config.RETRY2X else SemMap.MAX_TOKEN_LIMIT
+                )
                 if self.LOG_RETRY_TRACE:
                     print(
                         "[sem-map] "
@@ -135,7 +141,7 @@ class SemMap(BaseOp):
                         f"position={self.position} "
                         f"request_id={output.request_id} "
                         f"from_max_tokens={max_tokens} "
-                        f"to_max_tokens={SemMap.MAX_TOKEN_LIMIT}"
+                        f"to_max_tokens={ctx.state.retry_max_tokens}"
                     )
                 return RETRY_TASK
 

@@ -1,5 +1,6 @@
 import random
 
+from kalypso import config
 from kalypso.sem_ops import OpBehavior, OpName, ops
 from kalypso.query import Query
 from kalypso.data import data
@@ -144,6 +145,9 @@ class SemanticPlan:
             #             min_fraction=fraction,
             #             max_fraction=fraction,
             #         )
+            elif config.STATIC and num_stages == len(config.STATIC):
+                for sid, fraction in zip(stage_ids, config.STATIC):
+                    kv.register_stage(sid, fraction, min_fraction=fraction, max_fraction=fraction)
             elif num_stages > 1:
                 total_capacity = kv.capacity()
                 equal_share = total_capacity / num_stages

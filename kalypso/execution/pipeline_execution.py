@@ -3,7 +3,7 @@ import asyncio
 import time
 
 from kalypso.budget import KVMemoryManager
-from kalypso import op_usage
+from kalypso import config, op_usage
 from kalypso.context import RetryTaskResult
 from kalypso.controller.stage import Task
 from kalypso.sem_ops import OpBehavior, ops
@@ -149,7 +149,7 @@ class AsyncPipelineExecutor:
     LOG_DEFERRAL_TRACE = False
     # Pipeline-only ablation: submit every ready task directly to vLLM and let
     # vLLM perform its own queueing, preemption, and KV-cache management.
-    MEMORY_ADMISSION_CONTROL = True
+    MEMORY_ADMISSION_CONTROL = config.NOADM != "1"
     # A stage receives at most TRANSFER_QUANTUM of the capacity per move, divided by the fan-out
     # to the last stage, and waits RECEIVE_WAIT_S times that fan-out between moves.
     TRANSFER_QUANTUM = 0.05
@@ -400,6 +400,8 @@ class AsyncPipelineExecutor:
                         break
 
                     # refresh_retry_max_tokens(stage, task)
+                    if config.CAP and sum(len(s.running_tasks) for s in stages) >= config.CAP:
+                        break
                     if self.MEMORY_ADMISSION_CONTROL:
                         if await stage.accept(task, self.manager) is None:
                             break
@@ -634,7 +636,7 @@ class AsyncPipelineExecutor:
 class BlockingExecutor:
     # Blocking/no-admission ablation: retain the fixed worker concurrency while
     # bypassing Kalypso's KV-memory budget checks.
-    MEMORY_ADMISSION_CONTROL = True
+    MEMORY_ADMISSION_CONTROL = config.NOADM != "blk"
 
     @staticmethod
     async def execute_tasks(
