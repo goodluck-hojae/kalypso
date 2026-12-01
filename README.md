@@ -48,11 +48,3 @@ If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
       url={https://arxiv.org/abs/2607.23815},
 }
 ```
-
-## Contact
-
-- Hojae Son <hojaeson@umass.edu>
-- Md Ashraful Islam <mdashrafulis@umass.edu>
-- Huy Gia Cao <hcao@umass.edu>
-- Hui Guan <huiguan@cs.umass.edu>
-- Marco Serafini <marco@cs.umass.edu>
