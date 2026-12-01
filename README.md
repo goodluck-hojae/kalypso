@@ -27,9 +27,9 @@ The engine-independent part (operators, planner, pipeline executor, budget manag
 Each backend adds a thin interface layer: the HTTP endpoints, the engine executor, and KV-cache pinning in the
 engine's cache manager.
 
-## Repository layout
+## LLM Engines
 
-This repository holds two Kalypso backends as git submodules:
+Kalypso supports two LLM engines as git submodules:
 
 | Backend | Submodule | Built on | Kalypso code |
 |---|---|---|---|
