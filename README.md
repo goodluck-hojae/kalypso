@@ -6,7 +6,7 @@
 
 
 
-This repository is built on top of vLLM `v0.13.0rc4` with an added semantic
+This repository is built on top of vLLM `v0.32.0` with an added semantic
 query processor under [`vllm/kalypso`](./vllm/kalypso).
 
 [Kalypso](https://en.wikipedia.org/wiki/Calypso_(mythology)) is a relational LLM serving system that executes semantic query plans
