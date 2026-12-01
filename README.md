@@ -55,20 +55,16 @@ For BioDEX, use the default FAISS backend:
 python vllm/kalypso/icp/vector_service.py
 ```
 
-For FEVER, use the ColBERT backend. Before starting the service, build a
-ColBERT index over the Wikipedia data. Then start the ICP service with the
-ColBERT backend:
+For FEVER, use the ColBERT backend. First build the ColBERT index from
+`wikipedia.tsv` as described in
+[vllm/kalypso/icp/README.md](vllm/kalypso/icp/README.md), then start the service:
 
 ```bash
-
-python vllm/kalypso/icp/vector_service.py --backend colbert
+python -m vllm.kalypso.icp.vector_service --port 8082 --backend colbert \
+  --colbert-root            /path/to/ColBERT \
+  --colbert-experiment-root /path/to/colbert_indexes \
+  --colbert-collection      /path/to/colbert_indexes/collections/wikipedia.tsv
 ```
-
-The ColBERT service wrapper is included in
-`vllm/kalypso/icp/colbert_wiki.py`. A ColBERT installation, prebuilt index,
-and matching TSV collection are still required. For paths other than the
-development defaults, pass `--colbert-root`, `--colbert-experiment-root`,
-`--colbert-experiment`, `--colbert-index-name`, and `--colbert-collection`.
 
 #### Cascade Model
 
