@@ -49,68 +49,8 @@ cd kalypso
 
 If you already cloned without `--recursive`, run `git submodule update --init`.
 
-Pick one backend and install it from source into its own environment. Each backend replaces the upstream engine
-package (`vllm` or `sglang`).
-
-### vLLM backend (default)
-
-```bash
-cd vllm
-pip install -U pip setuptools wheel ninja cmake packaging
-pip install -r requirements/build/cuda.txt
-pip install -r requirements/common.txt
-pip install -e . --no-build-isolation
-
-VLLM_ENABLE_V1_MULTIPROCESSING=0 vllm serve \
-  --model meta-llama/Llama-3.3-70B-Instruct \
-  --tensor-parallel-size 4 \
-  --gpu-memory-utilization 0.9 \
-  --enable-prefix-caching \
-  --max-model-len 32768 \
-  --port 8003
-```
-
-### SGLang backend
-
-```bash
-cd sglang
-pip install -e "python"
-
-python -m sglang.launch_server \
-  --model-path meta-llama/Llama-3.3-70B-Instruct \
-  --tp 4 \
-  --port 8003
-```
-
-Kalypso is enabled by default on SGLang. `KALYPSO_ENABLE=0` turns it off.
-
-See each backend's README for full options, the ICP retrieval service and the cascade (proxy) model setup.
-
-## Running a query
-
-Benchmark clients send a semantic query plan to `/v1/semantic/query`. The same clients work against either backend:
-
-```bash
-# vLLM backend
-python vllm/vllm/kalypso/benchmark/client_medec_filter_map_map.py --port 8003
-
-# SGLang backend
-python sglang/python/sglang/kalypso/benchmark/client_medec_filter_map_map.py --port 8003
-```
-
-Included workloads:
-
-| Workload | Pipeline |
-|---|---|
-| MEDEC | filter → map → map |
-| ContractNLI | filter → join → map, multi-stage, top-k |
-| BioDEX | map with ICP retrieval |
-| FEVER (FacTool) | map → ICP / search → filter |
-
-Each client also has a `_blocking` variant that runs operators one after another, as a baseline.
-The full benchmark datasets are on
-[Google Drive](https://drive.google.com/drive/u/0/folders/1N2UvdBGyHPgq5FjdA_FDtCegItCdC8pd).
-See the paper for the experiment setup.
+Each backend is installed and run on its own. See the [vLLM backend README](https://github.com/goodluck-hojae/kalypso-vllm#readme)
+or the [SGLang backend README](https://github.com/goodluck-hojae/kalypso-sglang#readme) for installation, serving and benchmark instructions.
 
 ## Citation
 
