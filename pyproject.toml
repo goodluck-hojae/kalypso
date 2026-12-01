@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kalypso"
+version = "0.1.0"
+description = "Kalypso core: engine-independent semantic query processing for relational LLM serving"
+readme = "README.md"
+requires-python = ">=3.10"
+# torch comes from the serving engine (engines/vllm or engines/sglang); it is not listed
+# here so installing the core never replaces the engine's torch build.
+dependencies = [
+    "numpy",
+    "pydantic",
+    "fastapi",
+    "transformers",
+    "prometheus_client",
+    "requests",
+]
+
+[project.optional-dependencies]
+icp = ["faiss-cpu", "sentence-transformers", "uvicorn"]
+cascade = ["litellm"]
+
+[tool.setuptools.packages.find]
+include = ["kalypso*"]
+
+[tool.setuptools.package-data]
+kalypso = ["benchmark/sample_data/**/*", "icp/*.md"]

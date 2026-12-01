@@ -1,8 +1,8 @@
 [submodule "vllm"]
-	path = vllm
+	path = engines/vllm
 	url = git@github.com:goodluck-hojae/kalypso-vllm.git
-	branch = main
+	branch = modularize
 [submodule "sglang"]
-	path = sglang
+	path = engines/sglang
 	url = git@github.com:goodluck-hojae/kalypso-sglang.git
-	branch = main
+	branch = modularize

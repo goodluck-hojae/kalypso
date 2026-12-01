@@ -23,18 +23,20 @@ Kalypso adds a semantic query processor inside an LLM serving engine:
 - **KV-cache reuse across operators.** Shared prompt state (instructions, documents, intermediate context) is pinned
   in the engine's prefix cache and reused by downstream operators instead of being recomputed.
 
-The engine-independent part (operators, planner, pipeline executor, budget manager) is the same on both backends.
-Each backend adds a thin interface layer: the HTTP endpoints, the engine executor, and KV-cache pinning in the
-engine's cache manager.
+The engine-independent part (operators, planner, pipeline executor, budget manager) is one Python package,
+[`kalypso/`](./kalypso), shared by both backends. Each backend adds a thin adapter: the HTTP endpoints, the engine
+executor, and KV-cache pinning in the engine's cache manager. The contract between them is
+[`kalypso/engine.py`](./kalypso/engine.py).
 
 ## Repository layout
 
-This repository holds two Kalypso backends as git submodules:
+This repository holds the Kalypso core and two engine backends as git submodules:
 
-| Backend | Submodule | Built on | Kalypso code |
+| Component | Path | Built on | Kalypso code |
 |---|---|---|---|
-| **vLLM** (default) | [`vllm/`](https://github.com/goodluck-hojae/kalypso-vllm) | [vLLM](https://github.com/vllm-project/vllm) [`v0.32.0`](https://github.com/vllm-project/vllm/tree/v0.32.0) | [`vllm/vllm/kalypso`](https://github.com/goodluck-hojae/kalypso-vllm/tree/main/vllm/kalypso) |
-| **SGLang** | [`sglang/`](https://github.com/goodluck-hojae/kalypso-sglang) | [SGLang](https://github.com/sgl-project/sglang) (commit [`f25bb8a1e3`](https://github.com/sgl-project/sglang/tree/f25bb8a1e3)) | [`sglang/python/sglang/kalypso`](https://github.com/goodluck-hojae/kalypso-sglang/tree/main/python/sglang/kalypso) |
+| **Core** | [`kalypso/`](./kalypso) | engine-independent | [`kalypso/`](./kalypso) |
+| **vLLM** (default) | [`engines/vllm/`](https://github.com/goodluck-hojae/kalypso-vllm/tree/modularize) | [vLLM](https://github.com/vllm-project/vllm) [`v0.32.0`](https://github.com/vllm-project/vllm/tree/v0.32.0) | adapter: [`vllm/kalypso`](https://github.com/goodluck-hojae/kalypso-vllm/tree/modularize/vllm/kalypso) |
+| **SGLang** | [`engines/sglang/`](https://github.com/goodluck-hojae/kalypso-sglang/tree/modularize) | [SGLang](https://github.com/sgl-project/sglang) (commit [`f25bb8a1e3`](https://github.com/sgl-project/sglang/tree/f25bb8a1e3)) | adapter: [`python/sglang/kalypso`](https://github.com/goodluck-hojae/kalypso-sglang/tree/modularize/python/sglang/kalypso) |
 
 Use the vLLM backend unless you specifically need SGLang. The paper's results use it.
 
@@ -49,7 +51,14 @@ cd kalypso
 
 If you already cloned without `--recursive`, run `git submodule update --init`.
 
-Each backend is installed and run on its own. See the [vLLM backend README](https://github.com/goodluck-hojae/kalypso-vllm#readme)
+Install the core, then one backend, into the same environment:
+
+```bash
+pip install -e .                 # Kalypso core (`import kalypso`)
+pip install -e engines/vllm      # or: pip install -e engines/sglang/python
+```
+
+See the [vLLM backend README](https://github.com/goodluck-hojae/kalypso-vllm#readme)
 or the [SGLang backend README](https://github.com/goodluck-hojae/kalypso-sglang#readme) for installation, serving and benchmark instructions.
 
 ## Citation
