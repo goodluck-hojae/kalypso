@@ -1,0 +1,8 @@
+[submodule "vllm"]
+	path = vllm
+	url = git@github.com:goodluck-hojae/kalypso-vllm.git
+	branch = main
+[submodule "sglang"]
+	path = sglang
+	url = git@github.com:goodluck-hojae/kalypso-sglang.git
+	branch = main
