@@ -32,7 +32,7 @@ class QueryProcessor:
         model_name,
         budget,
         engine: Engine,
-        virtual_pinning: bool = True,
+        virtual_pinning: bool = False,
         blocking: bool = False,
         page_tokens: int = 1,
         state_pages: int = 0,

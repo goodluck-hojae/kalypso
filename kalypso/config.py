@@ -1,9 +1,9 @@
 import os
 
-# Paper ablation switches; unset = default Kalypso.
-NOPRI = os.environ.get("KALYPSO_NOPRI", "0") == "1"          # every LLM request gets priority -1
+# Default Kalypso (the paper's qLLM setting): explicit pinning, admission on, no priority, 2x retries.
+NOPRI = os.environ.get("KALYPSO_NOPRI", "1") == "1"          # 1 (default): every request gets priority -1; 0: operator priorities
 NOADM = os.environ.get("KALYPSO_NOADM", "")                  # "1": pipeline executor, "blk": blocking executor
-RETRY2X = os.environ.get("KALYPSO_RETRY2X", "0") == "1"      # sem_map retry with 2x max_tokens instead of the limit
+RETRY2X = os.environ.get("KALYPSO_RETRY2X", "1") == "1"      # 1 (default): sem_map retry with 2x max_tokens; 0: retry at the limit
 TOKBUD = int(os.environ.get("KALYPSO_TOKBUD", "0") or 0)     # fixed sem_map first-attempt max_tokens
 CAP = int(os.environ.get("KALYPSO_CAP", "0") or 0)            # fixed limit on tasks in flight (pipeline executor)
 STATIC = tuple(float(f) for f in os.environ.get("KALYPSO_STATIC", "").split("_") if f)  # fixed stage memory split
