@@ -12,10 +12,10 @@ improve query completion time.
 
 Kalypso supports two LLM engines as git submodules:
 
-| Backend | Submodule | Built on | Kalypso code |
-|---|---|---|---|
-| **vLLM** (default) | [`engines/vllm/`](https://github.com/goodluck-hojae/kalypso-vllm/tree/main) | [vLLM](https://github.com/vllm-project/vllm) [`v0.32.0`](https://github.com/vllm-project/vllm/tree/v0.32.0) | [`vllm/kalypso`](https://github.com/goodluck-hojae/kalypso-vllm/tree/main/vllm/kalypso) (interface) |
-| **SGLang** | [`engines/sglang/`](https://github.com/goodluck-hojae/kalypso-sglang/tree/main) | [SGLang](https://github.com/sgl-project/sglang) [`v0.5.23`](https://github.com/sgl-project/sglang/tree/v0.5.23) | [`python/sglang/kalypso`](https://github.com/goodluck-hojae/kalypso-sglang/tree/main/python/sglang/kalypso) (interface) |
+| Backend | Submodule | Built on |
+|---|---|---|
+| **vLLM** (default) | [`engines/vllm/`](https://github.com/goodluck-hojae/kalypso-vllm/tree/main) | [vLLM](https://github.com/vllm-project/vllm) [`v0.32.0`](https://github.com/vllm-project/vllm/tree/v0.32.0) |
+| **SGLang** | [`engines/sglang/`](https://github.com/goodluck-hojae/kalypso-sglang/tree/main) | [SGLang](https://github.com/sgl-project/sglang) [`v0.5.23`](https://github.com/sgl-project/sglang/tree/v0.5.23) |
 
 The engine-independent Kalypso core is the [`kalypso/`](./kalypso) package in this repository; both engines use it.
 
