@@ -8,8 +8,6 @@ semantic query plans (pipelines of LLM-powered filter, map, join, classify and r
 serving engine as memory-aware pipelines. It reuses KV-cache state across operators to cut recomputation and
 improve query completion time.
 
-Paper: [Kalypso: Relational LLM Serving](https://arxiv.org/abs/2607.23815)
-
 ## LLM Engines
 
 Kalypso supports two LLM engines as git submodules:
