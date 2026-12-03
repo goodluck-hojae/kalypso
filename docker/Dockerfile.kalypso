@@ -40,11 +40,14 @@ RUN set -eu; \
     python3 -c "from importlib.metadata import version; v=version('vllm').split('+')[0]; assert v == '0.32.0', v"; \
     TARGET="$(python3 -c 'import importlib.util; print(next(iter(importlib.util.find_spec("vllm").submodule_search_locations)))')"; \
     echo "installed vllm package: $TARGET"; \
-    cd /opt/kalypso-overlay/vllm; \
-    find . -type f -name '*.py' | while read -r f; do \
-        d="$(dirname "$f")"; \
-        case "$f" in ./kalypso/*) ;; *) [ -d "$TARGET/$d" ] || { echo "no such dir in installed vllm: $d" >&2; exit 1; } ;; esac; \
-    done; \
+    # Subshell: the overlay dir holds vllm's kalypso/ adapter package, and a
+    # later `python3 -c` run from there would import it instead of the core.
+    ( cd /opt/kalypso-overlay/vllm && \
+      find . -type f -name '*.py' | while read -r f; do \
+          d="$(dirname "$f")"; \
+          case "$f" in ./kalypso/*) ;; *) [ -d "$TARGET/$d" ] || { echo "no such dir in installed vllm: $d" >&2; exit 1; } ;; esac; \
+      done ); \
+    cd /; \
     cp -r /opt/kalypso-overlay/vllm/. "$TARGET/"; \
     python3 -m pip install --no-cache-dir --no-deps /opt/kalypso-core; \
     python3 -c "import compileall; assert compileall.compile_dir('$TARGET/kalypso', quiet=1); assert compileall.compile_dir('$TARGET/v1/core', quiet=1)"; \
