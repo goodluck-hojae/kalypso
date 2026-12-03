@@ -25,7 +25,7 @@ from kalypso.execution.pipeline_execution import BlockingExecutor
 
 
 class SemMap(BaseOp):
-    MAX_TOKEN_LIMIT = 512
+    MAX_TOKEN_LIMIT = 8192
     LOG = False
     LOG_RETRY_TRACE = True
     def __init__(
