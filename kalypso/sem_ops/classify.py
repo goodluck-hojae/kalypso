@@ -35,7 +35,7 @@ class SemClassify(BaseOp):
         self.classes = list(classes)
         self.pin = pin
         self.unpin = unpin
-        self.max_tokens = max(KVMemoryManager.get_instance().token_length(g) for g in self.classes) + 1
+        self.max_tokens = max(KVMemoryManager.get_instance().token_length(g) for g in self.classes) + 8
 
         self.instruction = "\n\n" \
                 + "Choose exactly one class from the list below.\n" \
@@ -46,7 +46,7 @@ class SemClassify(BaseOp):
 
     def _build_prompts(self, ctx):
         data_prompt = ctx.input.data if 'system' in ctx.input.data[0]['role'] else get_system_prompt() + ctx.input.data
-        full_prompt = get_prompt(self.instruction, ctx.input.data, op=OpName.SEM_FILTER)
+        full_prompt = get_prompt(self.instruction, ctx.input.data, op=OpName.SEM_CLASSIFY)
         return data_prompt, full_prompt
 
 
@@ -78,7 +78,7 @@ class SemClassify(BaseOp):
                 pin=False,
                 priority=priority,
         )
-        group_output = output.text.strip().lower()
+        group_output = (output.text or "").strip().lower()
         group = ""
         for g in self.classes:
             if g.lower() in group_output:
