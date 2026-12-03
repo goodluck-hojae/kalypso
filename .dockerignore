@@ -1,0 +1,17 @@
+# Build context for docker/Dockerfile.kalypso: only the overlay files, the core
+# package and its metadata are COPYed. Keep the context small.
+.git
+.github
+engines/sglang
+engines/vllm/.git
+engines/vllm/.buildkite
+engines/vllm/benchmarks
+engines/vllm/csrc
+engines/vllm/docs
+engines/vllm/examples
+engines/vllm/tests
+engines/vllm/tools
+engines/vllm/docker
+kalypso/benchmark/sample_data
+kalypso_stats
+**/__pycache__

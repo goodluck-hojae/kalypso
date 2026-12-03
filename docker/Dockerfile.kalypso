@@ -1,0 +1,62 @@
+# Kalypso serving image: stock vLLM v0.32.0 + the kalypso-vllm engine adapter
+# (engines/vllm, a Python-only overlay on upstream v0.32.0) + the Kalypso core.
+#
+# Build from the ROOT repo with the submodule checked out:
+#   git submodule update --init engines/vllm
+#   docker build --platform linux/arm64 -f docker/Dockerfile.kalypso -t kalypso:vllm-0.32.0 .
+#
+# No C++/CUDA is compiled: every file the fork changes against upstream is
+# Python, so they are copied over the image's installed package. The build
+# fails if the installed vLLM is not exactly 0.32.0 or if any overlay file has
+# no counterpart directory in the installed package.
+ARG VLLM_IMAGE=vllm/vllm-openai:v0.32.0
+FROM ${VLLM_IMAGE}
+
+# Engine adapter: files changed/added by engines/vllm relative to upstream v0.32.0.
+# Keep in sync with: git -C engines/vllm diff --name-only v0.32.0 HEAD -- '*.py'
+COPY engines/vllm/vllm/config/cache.py                                /opt/kalypso-overlay/vllm/config/cache.py
+COPY engines/vllm/vllm/engine/arg_utils.py                            /opt/kalypso-overlay/vllm/engine/arg_utils.py
+COPY engines/vllm/vllm/entrypoints/launchers/api_server/app_state.py  /opt/kalypso-overlay/vllm/entrypoints/launchers/api_server/app_state.py
+COPY engines/vllm/vllm/entrypoints/launchers/api_server/routers.py    /opt/kalypso-overlay/vllm/entrypoints/launchers/api_server/routers.py
+COPY engines/vllm/vllm/entrypoints/launchers/utils/server_utils.py    /opt/kalypso-overlay/vllm/entrypoints/launchers/utils/server_utils.py
+COPY engines/vllm/vllm/kalypso/                                       /opt/kalypso-overlay/vllm/kalypso/
+COPY engines/vllm/vllm/v1/core/block_pool.py                          /opt/kalypso-overlay/vllm/v1/core/block_pool.py
+COPY engines/vllm/vllm/v1/core/kv_cache_manager.py                    /opt/kalypso-overlay/vllm/v1/core/kv_cache_manager.py
+COPY engines/vllm/vllm/v1/core/kv_cache_utils.py                      /opt/kalypso-overlay/vllm/v1/core/kv_cache_utils.py
+COPY engines/vllm/vllm/v1/core/kv_trace.py                            /opt/kalypso-overlay/vllm/v1/core/kv_trace.py
+COPY engines/vllm/vllm/v1/core/sched/scheduler.py                     /opt/kalypso-overlay/vllm/v1/core/sched/scheduler.py
+COPY engines/vllm/vllm/v1/core/single_type_kv_cache_manager.py        /opt/kalypso-overlay/vllm/v1/core/single_type_kv_cache_manager.py
+COPY engines/vllm/vllm/v1/engine/core.py                              /opt/kalypso-overlay/vllm/v1/engine/core.py
+COPY engines/vllm/vllm/v1/request.py                                  /opt/kalypso-overlay/vllm/v1/request.py
+
+# Kalypso core (engine-independent package). Its runtime deps (numpy, pydantic,
+# fastapi, transformers, prometheus_client, requests) are already in the vLLM
+# image; --no-deps keeps pip from touching the image's torch/transformers.
+# ICP/cascade extras are separate services and are not installed here.
+COPY pyproject.toml README.md /opt/kalypso-core/
+COPY kalypso/ /opt/kalypso-core/kalypso/
+
+RUN set -eu; \
+    python3 -c "from importlib.metadata import version; v=version('vllm').split('+')[0]; assert v == '0.32.0', v"; \
+    TARGET="$(python3 -c 'import importlib.util; print(next(iter(importlib.util.find_spec("vllm").submodule_search_locations)))')"; \
+    echo "installed vllm package: $TARGET"; \
+    cd /opt/kalypso-overlay/vllm; \
+    find . -type f -name '*.py' | while read -r f; do \
+        d="$(dirname "$f")"; \
+        case "$f" in ./kalypso/*) ;; *) [ -d "$TARGET/$d" ] || { echo "no such dir in installed vllm: $d" >&2; exit 1; } ;; esac; \
+    done; \
+    cp -r /opt/kalypso-overlay/vllm/. "$TARGET/"; \
+    python3 -m pip install --no-cache-dir --no-deps /opt/kalypso-core; \
+    python3 -c "import compileall; assert compileall.compile_dir('$TARGET/kalypso', quiet=1); assert compileall.compile_dir('$TARGET/v1/core', quiet=1)"; \
+    python3 -c "import re,pathlib,importlib.util as u; core=pathlib.Path(u.find_spec('kalypso').origin).parent/'engine.py'; ad=pathlib.Path('$TARGET')/'kalypso/api_router.py'; g=lambda f: re.search(r'^ENGINE_API = (\d+)', f.read_text(), re.M).group(1); a,b=g(core),g(ad); assert a==b, f'core ENGINE_API={a} != adapter ENGINE_API={b}'; print('ENGINE_API', a, 'ok')"; \
+    mkdir -p /data /cache; \
+    rm -rf /opt/kalypso-overlay /opt/kalypso-core
+
+ENV HF_HOME=/cache/huggingface
+ENV XDG_CACHE_HOME=/cache
+ENV VLLM_CACHE_ROOT=/cache/vllm
+
+LABEL org.opencontainers.image.title="Kalypso"
+LABEL ai.kalypso.vllm.version="0.32.0"
+
+ENTRYPOINT ["python3", "-m", "vllm.entrypoints.cli.main", "serve"]
