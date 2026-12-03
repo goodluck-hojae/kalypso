@@ -46,16 +46,26 @@ docker run --rm --name kalypso --gpus '"device=0,1"' --shm-size=16g \
   -v "$PWD/vllm/kalypso/benchmark/sample_data:/data:ro" \
   kalypso:vllm-0.29.0 Qwen/Qwen3.8-27B \
   --host 0.0.0.0 --port 8000 \
-  --enable-prefix-caching --no-async-scheduling \
+  --enable-prefix-caching \
   --api-server-count 1 --tensor-parallel-size 2 \
   --gpu-memory-utilization 0.45 --dtype bfloat16 \
-  --max-model-len 32768
+  --max-model-len 32768 \
+  --speculative-config '{"method": "mtp", "num_speculative_tokens": 2}'
 ```
 
 Set `HF_TOKEN` in the host environment if the model requires authentication.
 Hybrid-cache budgeting and pin/release behavior must be validated for
-Qwen before deployment. Speculative decoding and disaggregated KV transfer
-are not validated.
+Qwen before deployment. Disaggregated KV transfer is not validated.
+
+Speculative decoding (`--speculative-config`) and async scheduling are
+accepted. Kalypso's hooks (pin key on the request, delayed block free in the
+scheduler finish path, engine-core utilities) do not depend on step-synchronous
+scheduling or on how tokens are proposed, and upstream vLLM 0.29 permits async
+scheduling with MTP-type drafters. With MTP the model's MTP decoder layer shares
+the KV cache pool, so `init_kalypso` adds `mtp_num_hidden_layers` to the
+full-attention layer count used for the per-token budget. Validate a build with
+a semantic query under load and confirm `/v1/semantic/pinned` and the reported
+budget stay consistent before relying on either flag.
 Data parallelism and multiple API processes are rejected because Kalypso's
 budget and pin registry are local to one API process. ICP and cascade services
 remain separate services; their URLs must be reachable from this container.
@@ -121,7 +131,7 @@ apptainer run --nv --cleanenv \
   --host 0.0.0.0 --port 8000 \
   --tensor-parallel-size 2 --gpu-memory-utilization 0.45 \
   --dtype bfloat16 --max-model-len 32768 \
-  --enable-prefix-caching --no-async-scheduling --api-server-count 1
+  --enable-prefix-caching --api-server-count 1
 ```
 
 This assumes both GPUs are on one host/allocation. Preserve scheduler-provided

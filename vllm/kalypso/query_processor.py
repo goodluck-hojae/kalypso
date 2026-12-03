@@ -14,10 +14,13 @@ class QueryProcessor:
     STUCK_CONFIRMATION_COUNT = 2
     UNPIN_COOLDOWN_SEC = 10.0
 
-    def __init__(self, model_name, budget, virtual_pinning: bool = True):
+    def __init__(self, model_name, budget, virtual_pinning: bool = True,
+                 extra_full_attention_layers: int = 0):
         self.model_name = model_name
         self.virtual_pinning = virtual_pinning
-        KVMemoryManager.init(model_name, budget)
+        KVMemoryManager.init(
+            model_name, budget,
+            extra_full_attention_layers=extra_full_attention_layers)
         self.executor = VLLMExecutor(model=model_name)
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0

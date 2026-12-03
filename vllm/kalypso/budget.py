@@ -9,6 +9,7 @@ from transformers import AutoConfig, AutoTokenizer
 def compute_bytes_per_token(
     model_name: str,
     dtype: torch.dtype = torch.float16,
+    extra_full_attention_layers: int = 0,
 ) -> int:
     cfg = AutoConfig.from_pretrained(model_name)
     # Multimodal / nested configs (e.g. Qwen3.5) keep the language-model
@@ -23,6 +24,8 @@ def compute_bytes_per_token(
     layer_types = getattr(text_cfg, "layer_types", None)
     if layer_types is not None:
         num_layers = sum(1 for lt in layer_types if lt == "full_attention")
+    # e.g. MTP speculative-decoding layers that share the KV cache pool.
+    num_layers += int(extra_full_attention_layers or 0)
 
     # GQA / MQA aware
     num_kv_heads = getattr(
@@ -58,9 +61,11 @@ class KVMemoryManager:
     _init_lock = threading.Lock()
     LOG = False
     REBALANCE_LOG = False
-    def __init__(self, model_name, kv_capacity, dtype):
+    def __init__(self, model_name, kv_capacity, dtype,
+                 extra_full_attention_layers: int = 0):
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.bytes_per_token = compute_bytes_per_token(model_name, dtype)
+        self.bytes_per_token = compute_bytes_per_token(
+            model_name, dtype, extra_full_attention_layers)
 
         self._capacity = kv_capacity 
         self._global_used = 0
@@ -313,11 +318,13 @@ class KVMemoryManager:
             return len(self.tokenizer.encode(prompt, add_special_tokens=False))
 
     @classmethod
-    def init(cls, model_name, kv_capacity, dtype=torch.float16):
+    def init(cls, model_name, kv_capacity, dtype=torch.float16,
+             extra_full_attention_layers: int = 0):
         with cls._init_lock:
             if cls._instance is not None:
                 raise RuntimeError("KVMemoryManager already initialized")
-            cls._instance = cls(model_name, kv_capacity, dtype)
+            cls._instance = cls(model_name, kv_capacity, dtype,
+                                extra_full_attention_layers)
 
     @classmethod
     def get_instance(cls):
