@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - deployment
     paths:
       - "docker/Dockerfile.kalypso"
       - "kalypso/**"
@@ -45,6 +46,7 @@ jobs:
           file: docker/Dockerfile.kalypso
           platforms: linux/arm64
           push: true
+          # main -> vllm-0.32.0, deployment -> vllm-0.32.0-deployment (never overwrite each other)
           tags: |
-            ${{ env.IMAGE_NAME }}:vllm-0.32.0
+            ${{ env.IMAGE_NAME }}:vllm-0.32.0${{ github.ref_name != 'main' && format('-{0}', github.ref_name) || '' }}
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
