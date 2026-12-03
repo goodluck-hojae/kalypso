@@ -1,11 +1,8 @@
 import asyncio
-import csv
-import os
-import tempfile
 import uuid
 
 import pydantic
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from kalypso import interface, query
@@ -123,85 +120,19 @@ def _row(ctx) -> dict:
     }
 
 
-def _materialize_records_to_csv(records: list, text_column: str | None = None) -> str:
-    """Write inline records to a temp CSV so the path-based reader
-    (kalypso.data.data._csv_reader) consumes them unchanged, columns intact.
-    That reader picks a row's text from a "data" column, a "Text"/"Sentences"
-    pair, a plain "Text" column, or else joins every column, in that order.
-
-    A plain cell value (str/int/float) becomes a {"data": value} row. Records
-    must be all row objects or all plain values: the reader takes "data"
-    whenever the column is merely present, so a mixed list would read every
-    row object as blank. text_column copies the named column into "data"
-    (tried first), keeping the original columns for ops that use them."""
-    is_dict_row = [isinstance(record, dict) for record in records]
-    if any(is_dict_row) and not all(is_dict_row):
-        raise HTTPException(
-            status_code=400,
-            detail="records must be all row objects or all plain values, not a mix of both.",
-        )
-    if not all(is_dict_row):
-        if text_column is not None:
-            raise HTTPException(
-                status_code=400,
-                detail="text_column requires row-object records, not plain values.",
-            )
-        records = [{"data": str(record)} for record in records]
-    elif text_column is not None:
-        missing = [i for i, record in enumerate(records) if text_column not in record]
-        if missing:
-            raise HTTPException(
-                status_code=400,
-                detail=f'text_column "{text_column}" missing from record(s) at index {missing[:5]}.',
-            )
-        records = [{**record, "data": record[text_column]} for record in records]
-
-    fieldnames: list[str] = []
-    for record in records:
-        for key in record:
-            if key not in fieldnames:
-                fieldnames.append(key)
-    if not fieldnames:
-        fieldnames = ["data"]
-
-    fd, path = tempfile.mkstemp(prefix="kalypso_records_", suffix=".csv")
-    with os.fdopen(fd, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore", restval="")
-        writer.writeheader()
-        writer.writerows(records)
-    return path
-
-
 @router.post("/v1/semantic/query")
 async def semantic_query(sem_request: interface.SemanticQueryRequest, raw_request: Request):
     processor = _processor(raw_request)
     if processor is None:
         return JSONResponse(status_code=503, content={"error": "kalypso_disabled"})
 
-    if bool(sem_request.data_path) == bool(sem_request.records):
-        raise HTTPException(
-            status_code=400,
-            detail="Exactly one of data_path or records must be provided.",
-        )
-    temp_path = None
-    if sem_request.records:
-        temp_path = _materialize_records_to_csv(sem_request.records, sem_request.text_column)
-    data_path = sem_request.data_path or temp_path
-
     started = asyncio.get_running_loop().time()
-    print(f"[kalypso] query data_path={data_path} ops={sem_request.ops}")
-    try:
-        out_ctxs = await processor.execute(
-            raw_request,
-            query.Query(sem_request.ops, data_path),
-            blocking=sem_request.blocking,
-        )
-    finally:
-        if temp_path is not None:
-            try:
-                os.unlink(temp_path)
-            except OSError:
-                pass
+    print(f"[kalypso] query data_path={sem_request.data_path} ops={sem_request.ops}")
+    out_ctxs = await processor.execute(
+        raw_request,
+        query.Query(sem_request.ops, sem_request.data_path),
+        blocking=sem_request.blocking,
+    )
     return {
         "request_id": uuid.uuid4().hex,
         "model_name": processor.model_name,
